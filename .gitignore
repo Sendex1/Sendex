@@ -1,0 +1,4 @@
+node_modules/
+sendex.db
+.env
+*.log

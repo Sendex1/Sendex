@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sendex Dashboard</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f5f7fb; color: #1a1a2e; }
+.app-shell { display: flex; min-height: 100vh; }
+
+/* ===== RTL support ===== */
+body.rtl { direction: rtl; }
+body.rtl .app-shell { flex-direction: row-reverse; }
+body.rtl .topbar { flex-direction: row-reverse; }
+body.rtl .carrier-row { flex-direction: row-reverse; }
+body.rtl .form-grid, body.rtl .plan-grid, body.rtl .card-grid { direction: rtl; }
+body.rtl table.data-table th, body.rtl table.data-table td { text-align: right; }
+body.rtl .notif-panel { right: auto; left: 24px; }
+body.rtl .badge { right: auto; left: -8px; }
+
+.sidebar { width: 260px; background: #101a3d; color: #fff; display: flex; flex-direction: column; padding: 20px 0; }
+.logo { font-size: 22px; font-weight: 700; padding: 0 24px 20px; }
+.nav-section { font-size: 11px; color: #7d87b3; letter-spacing: 1px; padding: 16px 24px 6px; }
+.nav-link { display: block; padding: 10px 24px; color: #cfd6f0; text-decoration: none; font-size: 14px; cursor: pointer; }
+.nav-link:hover { background: rgba(255,255,255,0.06); }
+.nav-link.active { background: #1c2a5e; color: #fff; font-weight: 600; }
+.user-box { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1px solid rgba(255,255,255,0.08); }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: #3b5bff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+.user-name { font-size: 13px; font-weight: 600; }
+.user-email { font-size: 11px; color: #9aa4cc; }
+
+.main { flex: 1; display: flex; flex-direction: column; position: relative; }
+.topbar { height: 56px; background: #fff; border-bottom: 1px solid #e6e9f2; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; gap: 16px; }
+.lang-switch { display: flex; gap: 6px; }
+.lang-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid #d8dbe8; background: #fff; font-size: 12px; cursor: pointer; font-weight: 600; }
+.lang-btn.active { background: #101a3d; color: #fff; border-color: #101a3d; }
+
+.bell { position: relative; font-size: 18px; cursor: pointer; }
+.badge { position: absolute; top: -6px; right: -8px; background: #ff3b3b; color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+.hidden { display: none !important; }
+
+.notif-panel { position: absolute; top: 56px; right: 24px; width: 320px; background: #fff; border: 1px solid #e6e9f2; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 50; max-height: 400px; overflow-y: auto; }
+.notif-panel-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #eee; font-size: 13px; }
+.notif-panel-header button { border: none; background: none; color: #3b5bff; font-size: 12px; cursor: pointer; }
+.notif-item { padding: 12px 16px; border-bottom: 1px solid #f2f2f7; font-size: 13px; }
+.notif-item.unread { background: #f0f4ff; }
+.notif-item .notif-title { font-weight: 600; margin-bottom: 2px; }
+.notif-item .notif-time { font-size: 11px; color: #9aa; margin-top: 4px; }
+
+.page-content { padding: 28px; }
+h1.page-title { font-size: 24px; margin-bottom: 20px; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: #fff; border-radius: 12px; padding: 18px; border: 1px solid #eef0f6; }
+.stat-card .label { font-size: 12px; color: #7a7f9a; }
+.stat-card .value { font-size: 26px; font-weight: 700; margin-top: 6px; }
+
+table.data-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+table.data-table th { text-align: left; background: #f8f9fc; font-size: 11px; letter-spacing: .5px; color: #8a8fa8; padding: 12px 16px; text-transform: uppercase; }
+table.data-table td { padding: 12px 16px; font-size: 13px; border-top: 1px solid #f1f2f7; }
+
+.status-pill { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-block; }
+.status-pending { background: #fff4e0; color: #a5670b; }
+.status-in_transit { background: #e3f1ff; color: #1668c1; }
+.status-delivered { background: #e3faea; color: #1a8a41; }
+.status-problem { background: #ffe4e4; color: #c81e1e; }
+
+.btn { background: #101a3d; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+.btn:hover { opacity: .9; }
+.btn-secondary { background: #fff; color: #101a3d; border: 1px solid #d8dbe8; }
+
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 600px; }
+.form-grid label { font-size: 12px; color: #666; display: block; margin-bottom: 4px; }
+.form-grid input, .form-grid select { width: 100%; padding: 9px 10px; border: 1px solid #d8dbe8; border-radius: 6px; font-size: 13px; }
+
+.carrier-row { display: flex; align-items: center; justify-content: space-between; background: #fff; padding: 14px 18px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #eef0f6; }
+.carrier-info { display: flex; align-items: center; gap: 12px; }
+.carrier-name { font-weight: 600; font-size: 14px; }
+.carrier-meta { font-size: 12px; color: #8a8fa8; }
+
+.toggle { position: relative; width: 40px; height: 22px; display:inline-block; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; cursor: pointer; inset: 0; background: #ccc; border-radius: 22px; transition: .2s; }
+.toggle-slider:before { content: ""; position: absolute; height: 16px; width: 16px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .2s; }
+.toggle input:checked + .toggle-slider { background: #24b566; }
+.toggle input:checked + .toggle-slider:before { transform: translateX(18px); }
+
+.plan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.plan-card { background: #fff; border: 2px solid #eef0f6; border-radius: 14px; padding: 24px; }
+.plan-card.featured { border-color: #3b5bff; }
+.plan-price { font-size: 28px; font-weight: 700; margin: 10px 0; }
+.plan-price small { font-size: 13px; font-weight: 400; color: #888; }
+.plan-features { list-style: none; margin: 16px 0; font-size: 13px; }
+.plan-features li { padding: 4px 0; color: #444; }
+
+.api-placeholder-note { background: #fff9e6; border: 1px dashed #e0c257; border-radius: 10px; padding: 12px 16px; font-size: 12px; color: #7a5c00; margin-bottom: 18px; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="logo">📦 Sendex</div>
+    <nav>
+      <div class="nav-section" data-i18n="section_general">ALLGEMEIN</div>
+      <a class="nav-link active" data-page="dashboard" data-i18n="nav_dashboard">🏠 Dashboard</a>
+      <div class="nav-section" data-i18n="section_shipping">VERSAND</div>
+      <a class="nav-link" data-page="bestellungen" data-i18n="nav_orders">🛒 Bestellungen</a>
+      <a class="nav-link" data-page="abholungen" data-i18n="nav_pickups">📅 Abholungen</a>
+      <a class="nav-link" data-page="preisrechner" data-i18n="nav_rates">💲 Preisrechner</a>
+      <a class="nav-link" data-page="versanddienste" data-i18n="nav_carriers">🚚 Versanddienste</a>
+      <a class="nav-link" data-page="apps" data-i18n="nav_apps">🧩 Apps</a>
+      <div class="nav-section">&nbsp;</div>
+      <a class="nav-link" data-page="plan" data-i18n="nav_plan">📄 Rechnungen &amp; Plan</a>
+      <a class="nav-link" data-page="einstellungen" data-i18n="nav_settings">⚙️ Einstellungen</a>
+    </nav>
+    <div class="user-box">
+      <div class="avatar">TK</div>
+      <div>
+        <div class="user-name">Tawfik Karabash</div>
+        <div class="user-email">karabashtawfik200@...</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="lang-switch">
+        <button class="lang-btn" data-lang="de">DE</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="ar">AR</button>
+      </div>
+      <div>
+        <span id="notif-bell" class="bell">🔔<span id="notif-badge" class="badge hidden">0</span></span>
+      </div>
+    </header>
+
+    <div id="notif-panel" class="notif-panel hidden">
+      <div class="notif-panel-header">
+        <strong data-i18n="notif_title">Benachrichtigungen</strong>
+        <button id="mark-all-read" data-i18n="notif_mark_all">Alle als gelesen markieren</button>
+      </div>
+      <div id="notif-list"></div>
+    </div>
+
+    <section id="page-content" class="page-content"></section>
+  </main>
+</div>
+
+<script>
+// ============================================================
+// نظام الترجمة (i18n) — بسيط، بدون مكتبات خارجية
+// ============================================================
+const TRANSLATIONS = {
+  de: {
+    section_general: "ALLGEMEIN", section_shipping: "VERSAND",
+    nav_dashboard: "🏠 Dashboard", nav_orders: "🛒 Bestellungen", nav_pickups: "📅 Abholungen",
+    nav_rates: "💲 Preisrechner", nav_carriers: "🚚 Versanddienste", nav_apps: "🧩 Apps",
+    nav_plan: "📄 Rechnungen & Plan", nav_settings: "⚙️ Einstellungen",
+    notif_title: "Benachrichtigungen", notif_mark_all: "Alle als gelesen markieren", notif_empty: "Keine Benachrichtigungen",
+    page_dashboard: "Dashboard", stat_total: "Sendungen gesamt", stat_transit: "Unterwegs", stat_delivered: "Zugestellt", stat_users: "Benutzer",
+    btn_new_shipment: "+ Neue Sendung",
+    page_orders: "Bestellungen", th_order: "Bestellnr.", th_recipient: "Empfänger", th_carrier: "Carrier", th_status: "Status", th_created: "Erstellt",
+    empty_orders: "Noch keine Sendungen", f_name: "Empfänger Name", f_carrier: "Carrier", f_address: "Adresse", f_city: "Stadt",
+    f_zip: "PLZ", f_country: "Land", f_email: "E-Mail", f_weight: "Gewicht (kg)", btn_create_shipment: "Sendung erstellen",
+    page_pickups: "Abholungen", f_date: "Datum", f_time: "Zeitfenster", btn_new_pickup: "+ Neue Abholung", empty_pickups: "Keine Abholungen geplant",
+    page_rates: "Preisrechner", f_from: "Von", f_to: "Nach", btn_compare: "Preise vergleichen", empty_rates: "Keine Tarife gefunden.",
+    page_carriers: "Versanddienste", active_carriers: "Aktive Versanddienste", more_carriers: "Weitere Versanddienste", empty_carriers: "Keine aktiven Dienste",
+    page_apps: "Apps", apps_desc: "Aktivieren Sie die Module, die Sie nutzen möchten.", empty_apps: "Keine Apps vorhanden.",
+    page_plan: "Rechnungen & Plan", plan_current: "Aktueller Plan", plan_select: "Plan auswählen", per_month: "Pro Monat",
+    page_settings: "Einstellungen", settings_desc: "Shops, Zahlungsmethoden, API/Schnittstelle, Mitarbeiter..."
+  },
+  en: {
+    section_general: "GENERAL", section_shipping: "SHIPPING",
+    nav_dashboard: "🏠 Dashboard", nav_orders: "🛒 Orders", nav_pickups: "📅 Pickups",
+    nav_rates: "💲 Rate Calculator", nav_carriers: "🚚 Carriers", nav_apps: "🧩 Apps",
+    nav_plan: "📄 Billing & Plan", nav_settings: "⚙️ Settings",
+    notif_title: "Notifications", notif_mark_all: "Mark all as read", notif_empty: "No notifications",
+    page_dashboard: "Dashboard", stat_total: "Total shipments", stat_transit: "In transit", stat_delivered: "Delivered", stat_users: "Users",
+    btn_new_shipment: "+ New shipment",
+    page_orders: "Orders", th_order: "Order no.", th_recipient: "Recipient", th_carrier: "Carrier", th_status: "Status", th_created: "Created",
+    empty_orders: "No shipments yet", f_name: "Recipient name", f_carrier: "Carrier", f_address: "Address", f_city: "City",
+    f_zip: "ZIP", f_country: "Country", f_email: "Email", f_weight: "Weight (kg)", btn_create_shipment: "Create shipment",
+    page_pickups: "Pickups", f_date: "Date", f_time: "Time window", btn_new_pickup: "+ New pickup", empty_pickups: "No pickups scheduled",
+    page_rates: "Rate Calculator", f_from: "From", f_to: "To", btn_compare: "Compare prices", empty_rates: "No rates found.",
+    page_carriers: "Carriers", active_carriers: "Active carriers", more_carriers: "More carriers", empty_carriers: "No active carriers",
+    page_apps: "Apps", apps_desc: "Activate the modules you want to use.", empty_apps: "No apps available.",
+    page_plan: "Billing & Plan", plan_current: "Current plan", plan_select: "Select plan", per_month: "Per month",
+    page_settings: "Settings", settings_desc: "Shops, payment methods, API, staff..."
+  },
+  ar: {
+    section_general: "عام", section_shipping: "الشحن",
+    nav_dashboard: "🏠 لوحة التحكم", nav_orders: "🛒 الطلبات", nav_pickups: "📅 مواعيد الاستلام",
+    nav_rates: "💲 حاسبة الأسعار", nav_carriers: "🚚 شركات الشحن", nav_apps: "🧩 التطبيقات",
+    nav_plan: "📄 الفوترة والخطة", nav_settings: "⚙️ الإعدادات",
+    notif_title: "الإشعارات", notif_mark_all: "تعليم الكل كمقروء", notif_empty: "لا توجد إشعارات",
+    page_dashboard: "لوحة التحكم", stat_total: "إجمالي الشحنات", stat_transit: "قيد التوصيل", stat_delivered: "تم التسليم", stat_users: "المستخدمين",
+    btn_new_shipment: "+ شحنة جديدة",
+    page_orders: "الطلبات", th_order: "رقم الطلب", th_recipient: "المستلم", th_carrier: "شركة الشحن", th_status: "الحالة", th_created: "تاريخ الإنشاء",
+    empty_orders: "لا توجد شحنات بعد", f_name: "اسم المستلم", f_carrier: "شركة الشحن", f_address: "العنوان", f_city: "المدينة",
+    f_zip: "الرمز البريدي", f_country: "الدولة", f_email: "البريد الإلكتروني", f_weight: "الوزن (كغ)", btn_create_shipment: "إنشاء الشحنة",
+    page_pickups: "مواعيد الاستلام", f_date: "التاريخ", f_time: "الفترة الزمنية", btn_new_pickup: "+ موعد استلام جديد", empty_pickups: "لا توجد مواعيد مجدولة",
+    page_rates: "حاسبة الأسعار", f_from: "من", f_to: "إلى", btn_compare: "قارن الأسعار", empty_rates: "لم يتم العثور على أسعار.",
+    page_carriers: "شركات الشحن", active_carriers: "شركات الشحن المفعّلة", more_carriers: "شركات شحن إضافية", empty_carriers: "لا توجد شركات مفعّلة",
+    page_apps: "التطبيقات", apps_desc: "فعّل الوحدات التي تريد استخدامها.", empty_apps: "لا توجد تطبيقات متاحة.",
+    page_plan: "الفوترة والخطة", plan_current: "الخطة الحالية", plan_select: "اختر الخطة", per_month: "شهرياً",
+    page_settings: "الإعدادات", settings_desc: "المتاجر، طرق الدفع، API، الموظفين..."
+  }
+};
+
+let currentLang = localStorage.getItem('sendex_lang') || 'de';
+
+function applyLanguage(lang) {
+  currentLang = lang;
+  localStorage.setItem('sendex_lang', lang);
+  document.body.classList.toggle('rtl', lang === 'ar');
+  document.documentElement.lang = lang;
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (TRANSLATIONS[lang][key]) el.textContent = TRANSLATIONS[lang][key];
+  });
+
+  document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+
+  // إعادة رسم الصفحة الحالية عشان النصوص الديناميكية (جداول، فورمات) تترجم كمان
+  const activePage = document.querySelector('.nav-link.active')?.dataset.page || 'dashboard';
+  renderPage(activePage);
+}
+
+function t(key) { return TRANSLATIONS[currentLang][key] || key; }
+
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+});
+
+// ============================================================
+// طبقة API
+// ============================================================
+const API = {
+  base: '/api',
+  async get(p) { return (await fetch(this.base + p)).json(); },
+  async post(p, b) { return (await fetch(this.base + p, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(b) })).json(); },
+  async patch(p, b) { return (await fetch(this.base + p, { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify(b||{}) })).json(); }
+};
+
+const content = document.getElementById('page-content');
+const links = document.querySelectorAll('.nav-link');
+
+links.forEach(link => {
+  link.addEventListener('click', (e) => {
+    e.preventDefault();
+    links.forEach(l => l.classList.remove('active'));
+    link.classList.add('active');
+    renderPage(link.dataset.page);
+  });
+});
+
+function renderPage(page) {
+  const map = {
+    dashboard: renderDashboard, bestellungen: renderBestellungen, abholungen: renderAbholungen,
+    preisrechner: renderPreisrechner, versanddienste: renderVersanddienste, apps: renderApps,
+    plan: renderPlan, einstellungen: renderEinstellungen
+  };
+  (map[page] || (() => content.innerHTML = '<p>Page not found</p>'))();
+}
+
+// ===== Dashboard =====
+async function renderDashboard() {
+  const shipments = await API.get('/shipments');
+  const total = shipments.length;
+  const unterwegs = shipments.filter(s => s.status === 'in_transit').length;
+  const zugestellt = shipments.filter(s => s.status === 'delivered').length;
+
+  content.innerHTML = `
+    <h1 class="page-title">${t('page_dashboard')}</h1>
+    <div class="card-grid">
+      <div class="stat-card"><div class="label">${t('stat_total')}</div><div class="value">${total}</div></div>
+      <div class="stat-card"><div class="label">${t('stat_transit')}</div><div class="value">${unterwegs}</div></div>
+      <div class="stat-card"><div class="label">${t('stat_delivered')}</div><div class="value">${zugestellt}</div></div>
+      <div class="stat-card"><div class="label">${t('stat_users')}</div><div class="value">1</div></div>
+    </div>
+    <button class="btn" onclick="document.querySelector('[data-page=bestellungen]').click()">${t('btn_new_shipment')}</button>
+  `;
+}
+
+// ===== Bestellungen =====
+async function renderBestellungen() {
+  const shipments = await API.get('/shipments');
+  content.innerHTML = `
+    <h1 class="page-title">${t('page_orders')}</h1>
+    <button class="btn" onclick="showNewShipmentForm()">${t('btn_new_shipment')}</button>
+    <div id="shipment-form-area"></div><br>
+    <table class="data-table">
+      <thead><tr><th>${t('th_order')}</th><th>${t('th_recipient')}</th><th>${t('th_carrier')}</th><th>${t('th_status')}</th><th>${t('th_created')}</th></tr></thead>
+      <tbody>
+        ${shipments.length === 0 ? `<tr><td colspan="5" style="text-align:center;color:#999;padding:24px;">${t('empty_orders')}</td></tr>` :
+          shipments.map(s => `<tr><td>${s.order_number}</td><td>${s.recipient_name}</td><td>${s.carrier_name||'-'}</td><td><span class="status-pill status-${s.status}">${s.status}</span></td><td>${new Date(s.created_at).toLocaleDateString()}</td></tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+async function showNewShipmentForm() {
+  const carriers = (await API.get('/carriers')).filter(c => c.active);
+  document.getElementById('shipment-form-area').innerHTML = `
+    <div class="form-grid" style="margin:16px 0;">
+      <div><label>${t('f_name')}</label><input id="f-name"></div>
+      <div><label>${t('f_carrier')}</label><select id="f-carrier">${carriers.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+      <div><label>${t('f_address')}</label><input id="f-address"></div>
+      <div><label>${t('f_city')}</label><input id="f-city"></div>
+      <div><label>${t('f_zip')}</label><input id="f-zip"></div>
+      <div><label>${t('f_country')}</label><input id="f-country" value="AT"></div>
+      <div><label>${t('f_email')}</label><input id="f-email"></div>
+      <div><label>${t('f_weight')}</label><input id="f-weight" type="number" step="0.1"></div>
+    </div>
+    <button class="btn" onclick="submitShipment()">${t('btn_create_shipment')}</button>`;
+}
+
+async function submitShipment() {
+  const body = {
+    carrier_id: document.getElementById('f-carrier').value,
+    recipient_name: document.getElementById('f-name').value,
+    recipient_address: document.getElementById('f-address').value,
+    recipient_city: document.getElementById('f-city').value,
+    recipient_zip: document.getElementById('f-zip').value,
+    recipient_country: document.getElementById('f-country').value,
+    recipient_email: document.getElementById('f-email').value,
+    weight: parseFloat(document.getElementById('f-weight').value) || null
+  };
+  await API.post('/shipments', body);
+  renderBestellungen(); loadNotifications();
+}
+
+// ===== Abholungen =====
+async function renderAbholungen() {
+  const pickups = await API.get('/pickups');
+  const carriers = (await API.get('/carriers')).filter(c => c.active);
+  content.innerHTML = `
+    <h1 class="page-title">${t('page_pickups')}</h1>
+    <div class="form-grid" style="margin-bottom:16px;">
+      <div><label>${t('f_carrier')}</label><select id="p-carrier">${carriers.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+      <div><label>${t('f_date')}</label><input id="p-date" type="date"></div>
+      <div><label>${t('f_time')}</label><input id="p-time" placeholder="09:00-12:00"></div>
+      <div><label>${t('f_address')}</label><input id="p-address"></div>
+    </div>
+    <button class="btn" onclick="submitPickup()">${t('btn_new_pickup')}</button><br><br>
+    <table class="data-table">
+      <thead><tr><th>${t('f_carrier')}</th><th>${t('f_date')}</th><th>${t('f_time')}</th><th>${t('f_address')}</th><th>${t('th_status')}</th></tr></thead>
+      <tbody>
+        ${pickups.length === 0 ? `<tr><td colspan="5" style="text-align:center;color:#999;padding:24px;">${t('empty_pickups')}</td></tr>` :
+          pickups.map(p => `<tr><td>${p.carrier_name}</td><td>${p.pickup_date}</td><td>${p.time_window||'-'}</td><td>${p.address}</td><td>${p.status}</td></tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+async function submitPickup() {
+  const body = {
+    carrier_id: document.getElementById('p-carrier').value,
+    pickup_date: document.getElementById('p-date').value,
+    time_window: document.getElementById('p-time').value,
+    address: document.getElementById('p-address').value
+  };
+  await API.post('/pickups', body);
+  renderAbholungen();
+}
+
+// ===== Preisrechner =====
+async function renderPreisrechner() {
+  content.innerHTML = `
+    <h1 class="page-title">${t('page_rates')}</h1>
+    <div class="form-grid" style="margin-bottom:20px;">
+      <div><label>${t('f_from')}</label><input id="r-from" value="AT"></div>
+      <div><label>${t('f_to')}</label><input id="r-to" value="DE"></div>
+      <div><label>${t('f_weight')}</label><input id="r-weight" type="number" value="1" step="0.1"></div>
+    </div>
+    <button class="btn" onclick="calcRates()">${t('btn_compare')}</button>
+    <div id="rates-result" style="margin-top:20px;"></div>`;
+}
+
+async function calcRates() {
+  const from = document.getElementById('r-from').value;
+  const to = document.getElementById('r-to').value;
+  const weight = document.getElementById('r-weight').value;
+  const rates = await API.get(`/rates?from=${from}&to=${to}&weight=${weight}`);
+  document.getElementById('rates-result').innerHTML = rates.length === 0
+    ? `<p style="color:#999;">${t('empty_rates')}</p>`
+    : `<table class="data-table"><thead><tr><th>${t('f_carrier')}</th><th>Free</th><th>Plus</th><th>Pro</th></tr></thead>
+       <tbody>${rates.map(r => `<tr><td>${r.carrier_name}</td><td>${r.price_free} €</td><td>${r.price_plus} €</td><td>${r.price_pro} €</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ===== Versanddienste =====
+async function renderVersanddienste() {
+  const carriers = await API.get('/carriers');
+  const active = carriers.filter(c => c.active);
+  const inactive = carriers.filter(c => !c.active);
+  content.innerHTML = `
+    <h1 class="page-title">${t('page_carriers')}</h1>
+    <h3 style="margin-bottom:10px;">${t('active_carriers')}</h3>
+    ${active.map(carrierRow).join('') || `<p style="color:#999;">${t('empty_carriers')}</p>`}
+    <h3 style="margin:20px 0 10px;">${t('more_carriers')}</h3>
+    ${inactive.map(carrierRow).join('')}`;
+}
+
+function carrierRow(c) {
+  return `<div class="carrier-row">
+    <div class="carrier-info"><div>
+      <div class="carrier-name">${c.name}</div>
+      <div class="carrier-meta">${c.pickup_type||''}</div>
+    </div></div>
+    <label class="toggle"><input type="checkbox" ${c.active?'checked':''} onchange="toggleCarrier(${c.id}, this.checked)"><span class="toggle-slider"></span></label>
+  </div>`;
+}
+
+async function toggleCarrier(id, active) { await API.patch(`/carriers/${id}/activate`, { active }); renderVersanddienste(); }
+
+// ===== Apps =====
+async function renderApps() {
+  const apps = await API.get('/apps');
+  content.innerHTML = `
+    <h1 class="page-title">${t('page_apps')}</h1>
+    <p style="color:#888;margin-bottom:20px;">${t('apps_desc')}</p>
+    <div class="card-grid">
+      ${apps.length === 0 ? `<p style="color:#999;">${t('empty_apps')}</p>` :
+        apps.map(a => `<div class="stat-card"><div class="label">${a.name}</div><p style="font-size:13px;margin:10px 0;color:#555;">${a.description||''}</p>
+          <label class="toggle"><input type="checkbox" ${a.active?'checked':''} onchange="toggleApp(${a.id}, this.checked)"><span class="toggle-slider"></span></label></div>`).join('')}
+    </div>`;
+}
+async function toggleApp(id, active) { await API.patch(`/apps/${id}/toggle`, { active }); renderApps(); }
+
+// ===== Plan =====
+async function renderPlan() {
+  const plans = await API.get('/plans');
+  content.innerHTML = `
+    <h1 class="page-title">${t('page_plan')}</h1>
+    <div class="plan-grid">
+      ${plans.map((p,i) => `<div class="plan-card ${i===1?'featured':''}">
+        <div style="font-weight:700;">${p.name}</div>
+        <div class="plan-price">${p.price_monthly} € <small>${t('per_month')}</small></div>
+        <ul class="plan-features">${p.features.map(f=>`<li>✓ ${f}</li>`).join('')}</ul>
+        <button class="btn ${i===0?'btn-secondary':''}" onclick="subscribePlan(${p.id})">${i===0?t('plan_current'):t('plan_select')}</button>
+      </div>`).join('')}
+    </div>`;
+}
+async function subscribePlan(id) { await API.post('/plans/subscribe', { user_id: 1, plan_id: id, billing_cycle: 'monthly' }); alert('OK (Demo)'); }
+
+// ===== Einstellungen =====
+function renderEinstellungen() {
+  content.innerHTML = `<h1 class="page-title">${t('page_settings')}</h1><p style="color:#888;">${t('settings_desc')}</p>`;
+}
+
+// ===== Notifications =====
+const bell = document.getElementById('notif-bell');
+const notifPanel = document.getElementById('notif-panel');
+const notifList = document.getElementById('notif-list');
+const notifBadge = document.getElementById('notif-badge');
+
+bell.addEventListener('click', () => { notifPanel.classList.toggle('hidden'); if (!notifPanel.classList.contains('hidden')) loadNotifications(true); });
+document.getElementById('mark-all-read').addEventListener('click', async () => { await API.patch('/notifications/read-all'); loadNotifications(); });
+
+async function loadNotifications(showList) {
+  const { count } = await API.get('/notifications/unread-count');
+  notifBadge.textContent = count;
+  notifBadge.classList.toggle('hidden', count === 0);
+  if (showList) {
+    const items = await API.get('/notifications');
+    notifList.innerHTML = items.length === 0 ? `<p style="padding:16px;color:#999;font-size:13px;">${t('notif_empty')}</p>` :
+      items.map(n => `<div class="notif-item ${n.read?'':'unread'}"><div class="notif-title">${n.title}</div><div>${n.message||''}</div><div class="notif-time">${new Date(n.created_at).toLocaleString()}</div></div>`).join('');
+  }
+}
+
+applyLanguage(currentLang);
+loadNotifications();
+setInterval(loadNotifications, 15000);
+</script>
+</body>
+</html>
